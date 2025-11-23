@@ -30,21 +30,31 @@ Systematic implementation of the 4-phase prototype iteration plan with checkpoin
 
 ### Checkpoint P1.1: Enhanced Render Blocks
 - **Branch**: `feature/enhanced-render-blocks`
-- **Status**: 🔄 PENDING
+- **Status**: ✅ COMPLETED
+- **Commit**: `23e0d40`
 - **Target**: Extend render_blocks with new block types
-- **Files to modify**:
+- **Files modified**:
   - `app/services/enhanced_report_generator.py`
-- **Acceptance**: New block types (image, metric, callout, li) functional
+- **Acceptance**: ✅ New block types (image, metric, callout, h3) functional
+- **Changes**: 
+  - Added `add_image_finding_card()` for per-image cards
+  - Implemented severity-based sorting and page grouping
+  - Extended PDF renderer with two-column layout
 - **Rollback**: `git checkout main`
 
 ### Checkpoint P1.2: PDF Renderer Updates
 - **Branch**: `feature/enhanced-render-blocks`
-- **Status**: 🔄 PENDING
+- **Status**: ✅ COMPLETED (merged with P1.1)
+- **Commit**: `23e0d40`
 - **Target**: Two-column layout, no truncation
-- **Files to modify**:
+- **Files modified**:
   - `app/services/enhanced_report_generator.py` (PDF renderer)
-- **Acceptance**: Images left, text right, proper wrapping
-- **Rollback**: `git reset --hard P1.1`
+- **Acceptance**: ✅ Images left, text right, proper wrapping, severity styling
+- **Changes**:
+  - Added Table layout for image | details
+  - Custom styles for metrics and callouts
+  - Base64 image embedding support
+- **Rollback**: `git reset --hard main`
 
 ### Checkpoint P1.3: Streamlit UI Layout
 - **Branch**: `feature/image-first-ui`

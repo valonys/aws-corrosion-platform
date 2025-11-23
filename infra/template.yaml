@@ -1,0 +1,156 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Corrosion Agent - Lambda tools & buckets
+
+Parameters:
+  InspectionBucketName:
+    Type: String
+    Description: S3 bucket for inspection uploads
+  ReportsBucketName:
+    Type: String
+    Description: S3 bucket for generated reports
+  AlertTopicArn:
+    Type: String
+    Description: SNS topic ARN for alerts
+
+Globals:
+  Function:
+    Timeout: 30
+    Runtime: python3.11
+    Environment:
+      Variables:
+        AWS_LAMBDA_EXEC_WRAPPER: /opt/otel-instrument
+
+Resources:
+  InspectionBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Ref InspectionBucketName
+      VersioningConfiguration:
+        Status: Enabled
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+
+  ReportsBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Ref ReportsBucketName
+      VersioningConfiguration:
+        Status: Enabled
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+
+  # IAM Role for Lambda functions
+  LambdaExecutionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+      Policies:
+        - PolicyName: S3Access
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action:
+                  - s3:GetObject
+                  - s3:PutObject
+                  - s3:DeleteObject
+                Resource:
+                  - !Sub "${InspectionBucket}/*"
+                  - !Sub "${ReportsBucket}/*"
+              - Effect: Allow
+                Action:
+                  - s3:ListBucket
+                Resource:
+                  - !GetAtt InspectionBucket.Arn
+                  - !GetAtt ReportsBucket.Arn
+        - PolicyName: SNSPublish
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action:
+                  - sns:Publish
+                Resource: !Ref AlertTopicArn
+
+  ParsePdfToolFn:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../app/tools/parse_pdf_tool/
+      Handler: app.lambda_handler
+      Runtime: python3.11
+      Timeout: 30
+      MemorySize: 512
+      Role: !GetAtt LambdaExecutionRole.Arn
+      Environment:
+        Variables:
+          INSPECTION_BUCKET: !Ref InspectionBucketName
+          REPORTS_BUCKET: !Ref ReportsBucketName
+
+  TicketingToolFn:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../app/tools/ticketing_tool/
+      Handler: app.lambda_handler
+      Runtime: python3.11
+      Timeout: 15
+      MemorySize: 256
+      Role: !GetAtt LambdaExecutionRole.Arn
+      Environment:
+        Variables:
+          ALERT_TOPIC_ARN: !Ref AlertTopicArn
+
+  # Optional: API Gateway for external access
+  CorrosionApi:
+    Type: AWS::Serverless::Api
+    Properties:
+      StageName: dev
+      Cors:
+        AllowMethods: "'GET,POST,OPTIONS'"
+        AllowHeaders: "'Content-Type,X-Amz-Date,Authorization,X-Api-Key,X-Amz-Security-Token'"
+        AllowOrigin: "'*'"
+
+Outputs:
+  InspectionBucketName:
+    Description: Name of the inspection bucket
+    Value: !Ref InspectionBucket
+    Export:
+      Name: !Sub "${AWS::StackName}-InspectionBucket"
+
+  ReportsBucketName:
+    Description: Name of the reports bucket
+    Value: !Ref ReportsBucket
+    Export:
+      Name: !Sub "${AWS::StackName}-ReportsBucket"
+
+  ParsePdfToolFnArn:
+    Description: ARN of the Parse PDF Tool Lambda function
+    Value: !GetAtt ParsePdfToolFn.Arn
+    Export:
+      Name: !Sub "${AWS::StackName}-ParsePdfToolFnArn"
+
+  TicketingToolFnArn:
+    Description: ARN of the Ticketing Tool Lambda function
+    Value: !GetAtt TicketingToolFn.Arn
+    Export:
+      Name: !Sub "${AWS::StackName}-TicketingToolFnArn"
+
+  ApiUrl:
+    Description: URL of the API Gateway
+    Value: !Sub "https://${CorrosionApi}.execute-api.${AWS::Region}.amazonaws.com/dev"
+    Export:
+      Name: !Sub "${AWS::StackName}-ApiUrl"

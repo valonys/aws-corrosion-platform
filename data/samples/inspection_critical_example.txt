@@ -1,0 +1,41 @@
+CORROSION INSPECTION REPORT - CRITICAL
+================================================
+
+Inspection Date: 2025-09-17
+Inspector: John Smith, Level III
+Asset: Offshore Platform Alpha
+Location: North Sea, Sector 7
+Report ID: INS-20250917-001
+
+FINDINGS:
+
+CRITICAL FINDINGS IDENTIFIED
+
+Component: Pump A12 - Main Seawater Intake
+Location: Deck 3, Port Side
+Defect Type: Severe pitting corrosion
+Measurements:
+- Wall thickness: 8.5mm (nominal 12mm)
+- Pit depth: 6.2mm
+- Affected area: 15.3 cm²
+- Remaining life: 3-6 months
+
+IMMEDIATE ACTION REQUIRED
+Recommend immediate shutdown and patch repair. Schedule ultrasonic testing within 48 hours.
+Safety risk identified due to potential failure under operating pressure.
+
+Component: Pipeline Section B-7
+Location: Subsea, 150m depth
+Defect Type: General corrosion with cracking
+Measurements:
+- Wall thickness: 9.1mm (nominal 15mm)
+- Crack length: 45mm
+- Corrosion rate: 0.8mm/year
+
+HIGH PRIORITY REPAIR
+Schedule clamp installation and coating repair within 30 days.
+
+Inspector Certification: NACE Level III, API 570
+Standards Applied: NACE SP0169, API RP 580
+Next Inspection: As recommended above
+Report Generated: Autonomous Corrosion Inspection Agent Demo

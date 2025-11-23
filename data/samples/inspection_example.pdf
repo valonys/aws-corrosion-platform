@@ -1,0 +1,83 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>
+endobj
+
+4 0 obj
+<< /Length 800 >>
+stream
+BT
+/F1 12 Tf
+50 750 Td
+(CORROSION INSPECTION REPORT - DEMO) Tj
+0 -30 Td
+(========================================) Tj
+0 -30 Td
+(Inspection Date: 2024-01-15) Tj
+0 -20 Td
+(Inspector: John Smith, Level III) Tj
+0 -20 Td
+(Asset: Offshore Platform Alpha) Tj
+0 -20 Td
+(Location: North Sea, Sector 7) Tj
+0 -20 Td
+(Report ID: INS-20240115-001) Tj
+0 -40 Td
+(CRITICAL FINDINGS IDENTIFIED) Tj
+0 -30 Td
+(Component: Pump A12 - Main Seawater Intake) Tj
+0 -20 Td
+(Location: Deck 3, Port Side) Tj
+0 -20 Td
+(Defect Type: Severe pitting corrosion) Tj
+0 -20 Td
+(Measurements:) Tj
+0 -15 Td
+(- Wall thickness: 8.5mm \(nominal 12mm\)) Tj
+0 -15 Td
+(- Pit depth: 6.2mm) Tj
+0 -15 Td
+(- Affected area: 15.3 cm²) Tj
+0 -15 Td
+(- Remaining life: 3-6 months) Tj
+0 -30 Td
+(IMMEDIATE ACTION REQUIRED) Tj
+0 -15 Td
+(Recommend immediate shutdown and patch repair.) Tj
+0 -15 Td
+(Schedule ultrasonic testing within 48 hours.) Tj
+0 -15 Td
+(Safety risk identified due to potential failure.) Tj
+0 -30 Td
+(Inspector Certification: NACE Level III, API 570) Tj
+0 -15 Td
+(Standards Applied: NACE SP0169, API RP 580) Tj
+ET
+endstream
+endobj
+
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+
+xref
+0 6
+0000000000 65535 f 
+0000000010 00000 n 
+0000000060 00000 n 
+0000000120 00000 n 
+0000000260 00000 n 
+0000001110 00000 n 
+trailer
+<< /Size 6 /Root 1 0 R >>
+startxref
+1180
+%%EOF

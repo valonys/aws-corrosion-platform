@@ -1,0 +1,14 @@
+[
+  {
+    "ParameterKey": "InspectionBucketName",
+    "ParameterValue": "corrosion-inspections-dev-001"
+  },
+  {
+    "ParameterKey": "ReportsBucketName", 
+    "ParameterValue": "corrosion-reports-dev-001"
+  },
+  {
+    "ParameterKey": "AlertTopicArn",
+    "ParameterValue": "arn:aws:sns:us-east-1:123456789012:corrosion-alerts"
+  }
+]

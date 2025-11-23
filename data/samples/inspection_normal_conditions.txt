@@ -1,0 +1,39 @@
+CORROSION INSPECTION REPORT - NORMAL
+================================================
+
+Inspection Date: 2025-09-17
+Inspector: John Smith, Level III
+Asset: Offshore Platform Alpha
+Location: North Sea, Sector 7
+Report ID: INS-20250917-001
+
+FINDINGS:
+
+INSPECTION FINDINGS - NORMAL CONDITIONS
+
+Component: Storage Tank T-101
+Location: Main deck, center
+Condition: Good - Minor surface corrosion
+Measurements:
+- Wall thickness: 11.8mm (nominal 12mm)
+- Surface corrosion: <5% of wall
+- Coating condition: Good
+
+RECOMMENDATION
+Continue normal operation. Next inspection in 12 months.
+
+Component: Piping System PS-400
+Location: Throughout platform
+Condition: Acceptable - No significant defects
+Measurements:
+- Wall thickness: Within tolerance
+- No pitting detected
+- Protective coating intact
+
+RECOMMENDATION
+Maintain current inspection schedule. Monitor coating condition.
+
+Inspector Certification: NACE Level III, API 570
+Standards Applied: NACE SP0169, API RP 580
+Next Inspection: As recommended above
+Report Generated: Autonomous Corrosion Inspection Agent Demo

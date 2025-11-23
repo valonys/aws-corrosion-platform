@@ -1,0 +1,12 @@
+version = 0.1
+
+[default]
+[default.deploy]
+[default.deploy.parameters]
+stack_name = "corrosion-agent-tools"
+s3_bucket = ""  # SAM will create this automatically
+s3_prefix = "corrosion-agent"
+region = "us-east-1"
+capabilities = "CAPABILITY_NAMED_IAM"
+parameter_overrides = []
+image_repositories = []

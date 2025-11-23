@@ -1,0 +1,73 @@
+{
+  "tools": [
+    {
+      "name": "parse_pdf_tool",
+      "description": "Extract structured corrosion findings from an inspection PDF stored in S3",
+      "type": "lambda",
+      "arn_ref": "ParsePdfToolFnArn",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "s3_key": {
+            "type": "string",
+            "description": "S3 key of the PDF file to parse"
+          }
+        },
+        "required": ["s3_key"]
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "parsed_key": {"type": "string"},
+          "findings": {"type": "object"}
+        }
+      }
+    },
+    {
+      "name": "ticketing_tool",
+      "description": "Create maintenance ticket and notify stakeholders for corrosion findings",
+      "type": "lambda", 
+      "arn_ref": "TicketingToolFnArn",
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "component": {
+            "type": "string",
+            "description": "Component identifier requiring maintenance"
+          },
+          "severity": {
+            "type": "string",
+            "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL"],
+            "description": "Severity level of the finding"
+          },
+          "defect_type": {
+            "type": "string",
+            "description": "Type of defect found"
+          },
+          "recommendation": {
+            "type": "string",
+            "description": "Recommended corrective action"
+          },
+          "location": {
+            "type": "string",
+            "description": "Asset location"
+          },
+          "priority": {
+            "type": "string",
+            "enum": ["P1", "P2", "P3", "P4"],
+            "description": "Maintenance priority (P1=Critical, P4=Low)"
+          }
+        },
+        "required": ["component", "severity", "recommendation"]
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "ticket_id": {"type": "string"},
+          "status": {"type": "string"},
+          "message": {"type": "string"}
+        }
+      }
+    }
+  ]
+}

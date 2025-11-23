@@ -1,0 +1,41 @@
+CORROSION INSPECTION REPORT - HIGH
+================================================
+
+Inspection Date: 2025-09-17
+Inspector: John Smith, Level III
+Asset: Offshore Platform Alpha
+Location: North Sea, Sector 7
+Report ID: INS-20250917-001
+
+FINDINGS:
+
+HIGH PRIORITY FINDINGS
+
+Component: Tank T-301 - Produced Water
+Location: Lower deck, starboard
+Defect Type: Localized pitting
+Measurements:
+- Wall thickness: 10.2mm (nominal 12mm)
+- Pit depth: 2.8mm
+- Affected area: 8.7 cm²
+- Remaining life: 12-18 months
+
+ACTION REQUIRED
+Schedule patch repair and protective coating within 60 days.
+Increase inspection frequency to quarterly.
+
+Component: Heat Exchanger HX-205
+Location: Process area, level 2
+Defect Type: Erosion corrosion
+Measurements:
+- Wall thickness: 4.1mm (nominal 6mm)
+- Erosion depth: 1.9mm
+- Flow velocity: 3.2 m/s
+
+MAINTENANCE REQUIRED
+Replace affected tubes and review flow conditions.
+
+Inspector Certification: NACE Level III, API 570
+Standards Applied: NACE SP0169, API RP 580
+Next Inspection: As recommended above
+Report Generated: Autonomous Corrosion Inspection Agent Demo

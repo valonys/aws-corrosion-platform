@@ -1,0 +1,22 @@
+{
+  "test_files": [
+    {
+      "name": "inspection_critical_example.pdf",
+      "expected_findings": 2,
+      "expected_severity": ["CRITICAL", "HIGH"],
+      "expected_ni_count": 2
+    },
+    {
+      "name": "inspection_high_priority.pdf", 
+      "expected_findings": 2,
+      "expected_severity": ["HIGH", "HIGH"],
+      "expected_ni_count": 2
+    },
+    {
+      "name": "inspection_normal_conditions.pdf",
+      "expected_findings": 2,
+      "expected_severity": ["LOW", "LOW"],
+      "expected_ni_count": 0
+    }
+  ]
+}

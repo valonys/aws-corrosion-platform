@@ -1,0 +1,94 @@
+{
+  "type": "object",
+  "properties": {
+    "inspection_metadata": {
+      "type": "object",
+      "properties": {
+        "report_id": {"type": "string"},
+        "inspection_date": {"type": "string", "format": "date"},
+        "inspector": {"type": "string"},
+        "asset_type": {"type": "string", "enum": ["pipeline", "tank", "vessel", "fpso", "platform"]},
+        "location": {"type": "string"}
+      },
+      "required": ["report_id", "inspection_date", "asset_type"]
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "component": {
+            "type": "string",
+            "description": "Component identifier (e.g., 'Pump A12', 'Pipeline Section 3')"
+          },
+          "location": {
+            "type": "string",
+            "description": "Specific location on component"
+          },
+          "classification": {
+            "type": "string",
+            "enum": ["NI", "NC"],
+            "description": "Notification of Integrity or Notification of Conformity"
+          },
+          "defect_type": {
+            "type": "string",
+            "enum": ["pitting", "general_corrosion", "crevice_corrosion", "cracking", "erosion", "coating_failure", "none"]
+          },
+          "measurements": {
+            "type": "object",
+            "properties": {
+              "depth_mm": {"type": "number", "minimum": 0},
+              "length_mm": {"type": "number", "minimum": 0},
+              "width_mm": {"type": "number", "minimum": 0},
+              "area_cm2": {"type": "number", "minimum": 0},
+              "wall_thickness_mm": {"type": "number", "minimum": 0},
+              "remaining_thickness_mm": {"type": "number", "minimum": 0}
+            }
+          },
+          "severity": {
+            "type": "string",
+            "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL"],
+            "description": "Severity based on defect size, location, and asset criticality"
+          },
+          "remaining_life_estimate": {
+            "type": "object",
+            "properties": {
+              "months": {"type": "number", "minimum": 0},
+              "confidence": {"type": "string", "enum": ["low", "medium", "high"]},
+              "basis": {"type": "string"}
+            }
+          },
+          "recommendation": {
+            "type": "string",
+            "description": "Specific corrective action recommended"
+          },
+          "rationale": {
+            "type": "string",
+            "description": "Technical justification for classification and severity"
+          }
+        },
+        "required": ["component", "classification", "defect_type", "severity", "recommendation"]
+      }
+    },
+    "summary": {
+      "type": "object",
+      "properties": {
+        "total_findings": {"type": "integer", "minimum": 0},
+        "ni_count": {"type": "integer", "minimum": 0},
+        "nc_count": {"type": "integer", "minimum": 0},
+        "critical_count": {"type": "integer", "minimum": 0},
+        "high_count": {"type": "integer", "minimum": 0},
+        "overall_asset_condition": {
+          "type": "string",
+          "enum": ["excellent", "good", "fair", "poor", "critical"]
+        },
+        "next_inspection_recommended": {
+          "type": "string",
+          "description": "Recommended timeframe for next inspection"
+        }
+      },
+      "required": ["total_findings", "ni_count", "nc_count", "overall_asset_condition"]
+    }
+  },
+  "required": ["inspection_metadata", "findings", "summary"]
+}

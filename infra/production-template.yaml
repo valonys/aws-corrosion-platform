@@ -1,0 +1,390 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: 'Production Corrosion Inspection Agent with Professional Analysis'
+
+Parameters:
+  Environment:
+    Type: String
+    Default: 'production'
+    AllowedValues: ['development', 'staging', 'production']
+    Description: Deployment environment
+  
+  BedrockModel:
+    Type: String
+    Default: 'amazon.nova-micro-v1:0'
+    Description: Bedrock model for corrosion analysis
+  
+  AlertEmail:
+    Type: String
+    Description: Email for critical corrosion alerts
+    
+  VpcId:
+    Type: AWS::EC2::VPC::Id
+    Description: VPC for deployment
+    
+  SubnetIds:
+    Type: List<AWS::EC2::Subnet::Id>
+    Description: Subnet IDs for deployment
+
+Globals:
+  Function:
+    Timeout: 300
+    Runtime: python3.11
+    MemorySize: 1024
+    Environment:
+      Variables:
+        ENVIRONMENT: !Ref Environment
+        BEDROCK_MODEL_ID: !Ref BedrockModel
+        USE_REAL_BEDROCK: 'true'
+        AWS_REGION: !Ref AWS::Region
+
+Resources:
+  # S3 Buckets for Production
+  InspectionBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub 'corrosion-inspections-${Environment}-${AWS::AccountId}'
+      VersioningConfiguration:
+        Status: Enabled
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      LifecycleConfiguration:
+        Rules:
+          - Id: DeleteOldInspections
+            Status: Enabled
+            ExpirationInDays: 2555  # 7 years retention for compliance
+      NotificationConfiguration:
+        LambdaConfigurations:
+          - Event: 's3:ObjectCreated:*'
+            Function: !GetAtt ProcessInspectionFunction.Arn
+            Filter:
+              S3Key:
+                Rules:
+                  - Name: prefix
+                    Value: uploads/
+                  - Name: suffix
+                    Value: .pdf
+
+  ReportsBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub 'corrosion-reports-${Environment}-${AWS::AccountId}'
+      VersioningConfiguration:
+        Status: Enabled
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+
+  # DynamoDB Tables for Production
+  InspectionTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub 'corrosion-inspections-${Environment}'
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: inspection_id
+          AttributeType: S
+        - AttributeName: timestamp
+          AttributeType: S
+        - AttributeName: severity
+          AttributeType: S
+      KeySchema:
+        - AttributeName: inspection_id
+          KeyType: HASH
+        - AttributeName: timestamp
+          KeyType: RANGE
+      GlobalSecondaryIndexes:
+        - IndexName: severity-timestamp-index
+          KeySchema:
+            - AttributeName: severity
+              KeyType: HASH
+            - AttributeName: timestamp
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+      StreamSpecification:
+        StreamViewType: NEW_AND_OLD_IMAGES
+
+  # SNS Topics for Alerts
+  CriticalAlertsTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: !Sub 'corrosion-critical-alerts-${Environment}'
+      DisplayName: 'Critical Corrosion Findings'
+
+  CriticalAlertsSubscription:
+    Type: AWS::SNS::Subscription
+    Properties:
+      Protocol: email
+      TopicArn: !Ref CriticalAlertsTopic
+      Endpoint: !Ref AlertEmail
+
+  # Lambda Functions
+  ProcessInspectionFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub 'corrosion-process-inspection-${Environment}'
+      CodeUri: ../
+      Handler: app.lambda_handlers.process_inspection.handler
+      Environment:
+        Variables:
+          INSPECTION_BUCKET: !Ref InspectionBucket
+          REPORTS_BUCKET: !Ref ReportsBucket
+          INSPECTION_TABLE: !Ref InspectionTable
+          CRITICAL_ALERTS_TOPIC: !Ref CriticalAlertsTopic
+      Events:
+        S3Upload:
+          Type: S3
+          Properties:
+            Bucket: !Ref InspectionBucket
+            Events: s3:ObjectCreated:*
+            Filter:
+              S3Key:
+                Rules:
+                  - Name: prefix
+                    Value: uploads/
+                  - Name: suffix
+                    Value: .pdf
+      Policies:
+        - S3ReadPolicy:
+            BucketName: !Ref InspectionBucket
+        - S3WritePolicy:
+            BucketName: !Ref ReportsBucket
+        - DynamoDBCrudPolicy:
+            TableName: !Ref InspectionTable
+        - SNSPublishMessagePolicy:
+            TopicName: !GetAtt CriticalAlertsTopic.TopicName
+        - Statement:
+            Effect: Allow
+            Action:
+              - bedrock:InvokeModel
+              - bedrock:InvokeModelWithResponseStream
+            Resource: 
+              - !Sub 'arn:aws:bedrock:${AWS::Region}::foundation-model/${BedrockModel}'
+              - !Sub 'arn:aws:bedrock:${AWS::Region}::foundation-model/amazon.nova-lite-v1:0'
+
+  # API Gateway for Production
+  CorrosionAnalysisApi:
+    Type: AWS::Serverless::Api
+    Properties:
+      Name: !Sub 'corrosion-analysis-api-${Environment}'
+      StageName: !Ref Environment
+      Cors:
+        AllowMethods: "'GET,POST,PUT,DELETE,OPTIONS'"
+        AllowHeaders: "'Content-Type,X-Amz-Date,Authorization,X-Api-Key,X-Amz-Security-Token'"
+        AllowOrigin: "'*'"
+      Auth:
+        ApiKeyRequired: true
+        UsagePlan:
+          CreateUsagePlan: PER_API
+          Description: 'Usage plan for corrosion analysis API'
+          Quota:
+            Limit: 10000
+            Period: MONTH
+          Throttle:
+            BurstLimit: 100
+            RateLimit: 50
+      AccessLogSetting:
+        DestinationArn: !GetAtt ApiLogGroup.Arn
+        Format: '{"requestId":"$context.requestId","ip":"$context.identity.sourceIp","requestTime":"$context.requestTime","httpMethod":"$context.httpMethod","routeKey":"$context.routeKey","status":"$context.status","protocol":"$context.protocol","responseLength":"$context.responseLength"}'
+
+  # API Lambda Functions
+  ApiFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub 'corrosion-api-${Environment}'
+      CodeUri: ../
+      Handler: app.lambda_handlers.api_handler.handler
+      Environment:
+        Variables:
+          INSPECTION_BUCKET: !Ref InspectionBucket
+          REPORTS_BUCKET: !Ref ReportsBucket
+          INSPECTION_TABLE: !Ref InspectionTable
+      Events:
+        ApiProxy:
+          Type: Api
+          Properties:
+            RestApiId: !Ref CorrosionAnalysisApi
+            Path: /{proxy+}
+            Method: ANY
+      Policies:
+        - S3ReadPolicy:
+            BucketName: !Ref InspectionBucket
+        - S3WritePolicy:
+            BucketName: !Ref InspectionBucket
+        - S3ReadPolicy:
+            BucketName: !Ref ReportsBucket
+        - DynamoDBCrudPolicy:
+            TableName: !Ref InspectionTable
+        - Statement:
+            Effect: Allow
+            Action:
+              - bedrock:InvokeModel
+              - bedrock:InvokeModelWithResponseStream
+            Resource: 
+              - !Sub 'arn:aws:bedrock:${AWS::Region}::foundation-model/${BedrockModel}'
+
+  # CloudWatch Log Groups
+  ApiLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/aws/apigateway/corrosion-analysis-${Environment}'
+      RetentionInDays: 30
+
+  ProcessInspectionLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/aws/lambda/corrosion-process-inspection-${Environment}'
+      RetentionInDays: 30
+
+  # CloudWatch Alarms
+  CriticalFindingsAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub 'corrosion-critical-findings-${Environment}'
+      AlarmDescription: 'Alert when critical corrosion findings are detected'
+      MetricName: CriticalFindings
+      Namespace: 'CorrosionAnalysis'
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      AlarmActions:
+        - !Ref CriticalAlertsTopic
+
+  ApiErrorAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub 'corrosion-api-errors-${Environment}'
+      AlarmDescription: 'Alert on API errors'
+      MetricName: 4XXError
+      Namespace: 'AWS/ApiGateway'
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 2
+      Threshold: 10
+      ComparisonOperator: GreaterThanThreshold
+      Dimensions:
+        - Name: ApiName
+          Value: !Sub 'corrosion-analysis-api-${Environment}'
+
+  # WAF for API Protection
+  WebACL:
+    Type: AWS::WAFv2::WebACL
+    Properties:
+      Name: !Sub 'corrosion-api-waf-${Environment}'
+      Scope: REGIONAL
+      DefaultAction:
+        Allow: {}
+      Rules:
+        - Name: AWSManagedRulesCommonRuleSet
+          Priority: 1
+          OverrideAction:
+            None: {}
+          Statement:
+            ManagedRuleGroupStatement:
+              VendorName: AWS
+              Name: AWSManagedRulesCommonRuleSet
+          VisibilityConfig:
+            SampledRequestsEnabled: true
+            CloudWatchMetricsEnabled: true
+            MetricName: CommonRuleSetMetric
+        - Name: RateLimitRule
+          Priority: 2
+          Action:
+            Block: {}
+          Statement:
+            RateBasedStatement:
+              Limit: 2000
+              AggregateKeyType: IP
+          VisibilityConfig:
+            SampledRequestsEnabled: true
+            CloudWatchMetricsEnabled: true
+            MetricName: RateLimitMetric
+
+  # Associate WAF with API Gateway
+  WebACLAssociation:
+    Type: AWS::WAFv2::WebACLAssociation
+    Properties:
+      ResourceArn: !Sub 'arn:aws:apigateway:${AWS::Region}::/restapis/${CorrosionAnalysisApi}/stages/${Environment}'
+      WebACLArn: !GetAtt WebACL.Arn
+
+  # EventBridge Rules for Automation
+  InspectionProcessingRule:
+    Type: AWS::Events::Rule
+    Properties:
+      Name: !Sub 'corrosion-inspection-processing-${Environment}'
+      Description: 'Process inspection uploads automatically'
+      EventPattern:
+        source: ['aws.s3']
+        detail-type: ['Object Created']
+        detail:
+          bucket:
+            name: [!Ref InspectionBucket]
+      Targets:
+        - Arn: !GetAtt ProcessInspectionFunction.Arn
+          Id: ProcessInspectionTarget
+
+  # Systems Manager Parameters for Configuration
+  BedrockModelParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub '/corrosion-analysis/${Environment}/bedrock-model'
+      Type: String
+      Value: !Ref BedrockModel
+      Description: 'Bedrock model for corrosion analysis'
+
+  AlertEmailParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub '/corrosion-analysis/${Environment}/alert-email'
+      Type: String
+      Value: !Ref AlertEmail
+      Description: 'Email for critical alerts'
+
+Outputs:
+  ApiUrl:
+    Description: 'API Gateway URL for corrosion analysis'
+    Value: !Sub 'https://${CorrosionAnalysisApi}.execute-api.${AWS::Region}.amazonaws.com/${Environment}'
+    Export:
+      Name: !Sub '${AWS::StackName}-ApiUrl'
+
+  InspectionBucket:
+    Description: 'S3 bucket for inspection documents'
+    Value: !Ref InspectionBucket
+    Export:
+      Name: !Sub '${AWS::StackName}-InspectionBucket'
+
+  ReportsBucket:
+    Description: 'S3 bucket for analysis reports'
+    Value: !Ref ReportsBucket
+    Export:
+      Name: !Sub '${AWS::StackName}-ReportsBucket'
+
+  InspectionTable:
+    Description: 'DynamoDB table for inspection records'
+    Value: !Ref InspectionTable
+    Export:
+      Name: !Sub '${AWS::StackName}-InspectionTable'
+
+  CriticalAlertsTopic:
+    Description: 'SNS topic for critical alerts'
+    Value: !Ref CriticalAlertsTopic
+    Export:
+      Name: !Sub '${AWS::StackName}-CriticalAlertsTopic'
